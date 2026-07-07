@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星露谷农场 · 田园手账</title>
+<!-- 渐进增强：能联网就用像素/手写体，被墙时回退到系统字体也不破相 -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Gaegu:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="season-spring launch-lock">
+
+  <!-- 木桌氛围 + 颗粒噪点 -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- 启动封面 -->
+  <section class="launch-screen" id="launch-screen" role="dialog" aria-label="星露谷农场启动页面">
+    <div class="launch-sky" aria-hidden="true">
+      <span class="sun"></span>
+      <span class="cloud c1"></span>
+      <span class="cloud c2"></span>
+      <span class="bird b1"></span>
+      <span class="bird b2"></span>
+    </div>
+    <div class="launch-map" aria-hidden="true">
+      <span class="route r1"></span><span class="route r2"></span><span class="route r3"></span>
+      <span class="pin p-farm">农场</span>
+      <span class="pin p-town">小镇</span>
+      <span class="pin p-beach">海滩</span>
+      <span class="pin p-desert">沙漠</span>
+      <span class="pin p-mine">矿洞</span>
+    </div>
+    <div class="launch-card">
+      <p class="launch-kicker">FARM ALMANAC · YEAR ONE</p>
+      <h1>星露谷农场</h1>
+      <p class="launch-copy">翻开这本田园手账，从第一缕晨光开始经营农场、拜访居民、探索海滩、沙漠、温泉、山顶与秘林深处。</p>
+      <div class="launch-actions">
+        <button class="launch-start" id="launch-start" type="button">开始农场生活</button>
+        <span class="launch-hint">按 Enter 也可以开始</span>
+      </div>
+      <div class="launch-tags" aria-label="游戏亮点">
+        <span>种植</span><span>钓鱼</span><span>采矿</span><span>社交</span><span>交通探索</span><span>农场布局</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="ledger" id="ledger">
+
+    <!-- 顶部状态条 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">🌾</span>
+        <div class="brand-text">
+          <h1>星露谷农场</h1>
+          <p>FARM ALMANAC · 田园手账</p>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat" id="stat-date" title="季节 / 天数">
+          <span class="stat-ico" id="season-ico">🌸</span>
+          <span class="stat-val"><b id="season-name">春</b> · 第 <b id="day-num">1</b> 天</span>
+        </div>
+        <div class="stat" id="stat-clock" title="时间">
+          <span class="stat-ico" id="weather-ico">☀️</span>
+          <span class="stat-val" id="clock">06:00</span>
+        </div>
+        <div class="stat coin" id="stat-coin" title="金币">
+          <span class="stat-ico">🪙</span>
+          <span class="stat-val" id="coin">500</span>
+        </div>
+        <div class="stat energy" title="体力">
+          <span class="stat-ico">⚡</span>
+          <div class="energy-track"><div class="energy-fill" id="energy-fill"></div></div>
+          <span class="stat-val small" id="energy-num">100</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 农场 + 侧栏 -->
+    <div class="stage">
+      <section class="field-frame">
+        <div class="field-tape tl"></div><div class="field-tape tr"></div>
+        <canvas id="farm" width="528" height="480"></canvas>
+        <div class="area-banner" id="area-banner"></div>
+        <div class="field-caption" id="field-caption">WASD / 方向键 走动 · 空格 互动 · 走到发光门口切换地图</div>
+        <div class="toast" id="toast"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-block">
+          <div class="panel-title">📦 储物箱</div>
+          <div class="inventory" id="inventory">
+            <p class="empty-hint">还没有收获作物<br/>种下种子，等它长大～</p>
+          </div>
+          <p class="shipping-box" id="shipping-box">出货箱：空</p>
+          <button class="btn btn-sell" id="sell-all">📦 全部放入出货箱</button>
+        </div>
+
+        <div class="panel-block actions">
+          <button class="btn btn-shop" id="open-shop">🛒 种子商店</button>
+          <button class="btn btn-mail" id="mail-btn">📬 邮件 / 日历</button>
+          <button class="btn btn-social" id="social-btn">💞 社交 / 恋爱</button>
+          <button class="btn btn-sleep" id="sleep-btn">😴 睡觉 · 进入次日</button>
+          <button class="btn btn-ghost" id="help-btn">❓ 玩法</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 工具栏 -->
+    <footer class="hotbar" id="hotbar">
+      <!-- 工具按钮由 JS 注入 -->
+    </footer>
+  </main>
+
+  <!-- 商店弹窗 -->
+  <div class="modal-mask" id="shop-mask" hidden>
+    <div class="modal shop">
+      <div class="modal-head">
+        <h2>🛒 皮埃尔杂货铺</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub">只卖当季能种的种子 · 余额 <b>🪙 <span id="shop-coin">0</span></b></p>
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- 邮件 / 日历弹窗 -->
+  <div class="modal-mask" id="mail-mask" hidden>
+    <div class="modal mail">
+      <div class="modal-head">
+        <h2>📬 邮件 / 日历</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub">生日、节日和村民来信都会放在这里。</p>
+      <div class="mail-layout">
+        <section>
+          <h3>邮箱</h3>
+          <div class="mail-list" id="mail-list"></div>
+        </section>
+        <section>
+          <h3>本季日历</h3>
+          <div class="calendar-list" id="calendar-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 牧场弹窗 -->
+  <div class="modal-mask" id="ranch-mask" hidden>
+    <div class="modal shop">
+      <div class="modal-head">
+        <h2>🐮 玛妮牧场</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub">购买动物和干草 · 余额 <b>🪙 <span id="ranch-coin">0</span></b></p>
+      <div class="shop-grid" id="ranch-grid"></div>
+    </div>
+  </div>
+
+  <!-- 社区中心弹窗 -->
+  <div class="modal-mask" id="bundle-mask" hidden>
+    <div class="modal bundles">
+      <div class="modal-head">
+        <h2>🏛️ 社区中心</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub">把作物、鱼、矿物和加工品捐给小镇，完成收集包获得奖励。</p>
+      <div class="bundle-list" id="bundle-list"></div>
+    </div>
+  </div>
+
+  <!-- 厨房弹窗 -->
+  <div class="modal-mask" id="cook-mask" hidden>
+    <div class="modal shop">
+      <div class="modal-head">
+        <h2>🍳 厨房</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub">使用家里的灶台烹饪料理，料理可右键食用恢复体力。</p>
+      <div class="shop-grid" id="cook-grid"></div>
+    </div>
+  </div>
+
+  <!-- 社交 / 恋爱弹窗 -->
+  <div class="modal-mask" id="social-mask" hidden>
+    <div class="modal social">
+      <div class="modal-head">
+        <h2>💞 鹈鹕镇人际关系</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <p class="modal-sub" id="social-summary">和镇民聊天、送他们喜欢的礼物来提升好感；好感够高会触发专属剧情。</p>
+      <div class="social-list" id="social-list"></div>
+    </div>
+  </div>
+
+  <!-- 过场剧情 -->
+  <div class="scene-mask" id="scene-mask" hidden>
+    <div class="scene-stage">
+      <canvas class="scene-portrait" id="scene-portrait" width="160" height="160"></canvas>
+      <div class="scene-box">
+        <div class="scene-name" id="scene-name"></div>
+        <div class="scene-text" id="scene-text"></div>
+        <div class="scene-hint" id="scene-hint">点击继续 ▸</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 玩法弹窗 -->
+  <div class="modal-mask" id="help-mask" hidden>
+    <div class="modal help">
+      <div class="modal-head">
+        <h2>❓ 怎么玩</h2>
+        <button class="modal-close" data-close>✕</button>
+      </div>
+      <ol class="help-list">
+        <li><b>走动</b>：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键控制小人四处走；按住 <kbd>Shift</kbd> 可以 <b>奔跑</b>。</li>
+        <li><b>互动</b>：按 <kbd>空格</kbd> 对面前的地块 / 床 / 店门使用当前工具或动作。</li>
+        <li><b>选工具</b>：工具栏点选或按 <kbd>1</kbd>–<kbd>7</kbd>。<b>锄头</b>翻地 → <b>肥料</b>提质 → <b>种子</b>播种 → <b>喷壶</b>浇水 → 成熟后 <b>镰刀</b>收获；<b>镐子</b>用于采矿。</li>
+        <li><b>探索</b>：走到发光的 ⛩️ 门口即可前往 <b>秘林</b>、<b>小镇</b>、<b>旧矿洞</b>，或走上自家 <b>农舍门口</b> 进入温馨小屋；走过林间的果子会自动采集。</li>
+        <li><b>钓鱼</b>：面朝水面按 <kbd>空格</kbd> 抛竿，看到 <b>!</b> 浮标变红时再按 <kbd>空格</kbd> 收竿，运气好能钓到河豚！</li>
+        <li><b>串门</b>：农场、秘林、鹈鹕镇、酒馆、网咖、海滩里住着 30 多位居民，面朝他们按 <kbd>空格</kbd> 聊天；右键储物箱物品可拿在手上，再面朝村民按空格送礼提升好感。</li>
+        <li><b>社交 / 恋爱 / 婚姻</b>：点 <b>💞 社交</b> 或按 <kbd>C</kbd> 查看每位居民的好感、喜好、隐藏故事和生日。好感升高会自动触发 <b>专属过场剧情</b>。对 12 位可结婚的青年（不限性别）养到 8 颗心，去杂货铺买 <b>💐 花束</b> 送出即可 <b>交往</b>；再养到 10 颗心，买 <b>💗 美人鱼吊坠</b> 送出 <b>求婚</b>，次日清晨成婚。婚后伴侣搬进农场，每天清晨帮你浇地喂动物；满足条件后面朝家中 <b>婴儿床</b> 还能 <b>组建家庭、养育孩子</b>。也可在矿洞深处结识影子怪人 <b>科布斯</b>，邀请它做 <b>室友</b>。</li>
+        <li><b>委托</b>：镇中心的 <b>布告栏</b> 每天求购一种作物 / 鱼 / 采集物，凑齐数量去交付能拿高额赏金。</li>
+        <li><b>采矿</b>：小镇东侧入口通往旧矿洞，选择 <b>镐子</b> 面朝矿石按空格可获得石头、铜矿、铁矿、煤炭和晶球；镇上铁匠铺可用矿物和金币升级镐子。</li>
+        <li><b>养殖</b>：小镇南边的玛妮牧场可以买小鸡、小牛和干草；农场鸡舍旁面朝动物按空格会先喂食，再抚摸，睡觉后成年动物会产蛋或产奶。</li>
+        <li><b>加工</b>：农场喷泉西侧有熔炉、蛋黄酱机和奶酪压榨机；右键拿起鸡蛋、牛奶或矿石，再面朝机器按空格即可加工成高价值商品。</li>
+        <li><b>烹饪</b>：家里的灶台可以把作物、鱼、鸡蛋、牛奶和加工品做成料理；料理进储物箱后右键食用恢复体力。</li>
+        <li><b>社区中心</b>：小镇东南侧的社区中心有多个收集包，提交指定物品能获得金币、种子、肥料、干草或体力上限奖励。</li>
+        <li><b>进店</b>：面朝 <b>酒馆门 🍺 / 网咖门 🎮</b> 按 <kbd>空格</kbd> 进入室内。酒馆里面朝 <b>吧台</b> 按空格花 🪙60 吃顿热饭回满体力。</li>
+        <li><b>开黑</b>：网咖底排有三台标着 <b>球球 / 坦克 / 射击</b> 的电竞机，面朝它按 <kbd>空格</kbd> 就会启动你电脑上本地的《球球大作战》《坦克大战》《3D 射击训练场》（需用 <code>serve.py</code> 运行本页）。其余机器坐满了正在开黑的人。</li>
+        <li>浇过水的作物睡一觉才长；下雨天自动浇水。肥料会提高银星 / 金星品质，草莓、番茄、蓝莓、葡萄、茄子成熟后会继续结果。</li>
+        <li>作物 / 鱼 / 采集物进储物箱后，点击物品或点「全部放入出货箱」，睡觉时统一结算金币；农场小屋旁的木箱也能查看出货箱。</li>
+        <li><b>体力</b>用完就干不动了，回床上或点睡觉恢复，熬到凌晨 2 点会累瘫。每季 28 天，换季作物会变。</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 入睡过场 -->
+  <div class="fade-sleep" id="fade-sleep" hidden>
+    <div class="sleep-card">
+      <div class="sleep-emoji">🌙</div>
+      <h2 id="sleep-title">晚安…</h2>
+      <p id="sleep-report"></p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
